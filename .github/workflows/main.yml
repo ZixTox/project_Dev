@@ -1,0 +1,34 @@
+name: Churn Analysis CI/CD
+
+# Запускати пайплайн при кожному пуші в гілку main
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Завантажуємо наш код
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    # 2. Збираємо Docker образ
+    - name: Build Docker Image
+      run: docker build -t churn-analyzer .
+
+    # 3. Запускаємо контейнер
+    # Ми монтуємо папку /app/output з контейнера назовні, щоб дістати графіки
+    - name: Run Analysis inside Docker
+      run: |
+        docker run --name my-analysis-container churn-analyzer
+        docker cp my-analysis-container:/app/output ./results
+
+    # 4. Зберігаємо результати (графіки) як артефакти GitHub
+    # Ти зможеш їх завантажити після завершення пайплайну
+    - name: Upload Results
+      uses: actions/upload-artifact@v3
+      with:
+        name: analysis-charts
+        path: ./results
